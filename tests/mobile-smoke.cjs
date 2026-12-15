@@ -31,26 +31,32 @@ const path = require('node:path');
     const data = () => page.evaluate(() => JSON.parse(localStorage.getItem('lifequest02')));
     const nav = name => page.locator('nav').getByRole('button', { name, exact: true }).click();
     await page.goto(url);
+    await page.getByRole('heading', {name:'今日の冒険'}).waitFor();
+    if (process.env.LIFEQUEST_SCREENSHOT) await page.screenshot({ path: process.env.LIFEQUEST_SCREENSHOT, fullPage: true });
+    assert.match(await page.locator('.daily-marks').innerText(), /0 \/ 3/);
+    await page.getByRole('button', { name: '初期値と目標日を設定' }).click();
+    await page.getByText('50は全能力の標準スタート。', {exact:false}).waitFor();
     await page.getByRole('button', { name: '保存して始める' }).click();
     assert.equal((await data()).configured, true);
-    await nav('QUEST');
-    const walking = () => page.locator('.row').filter({ hasText: 'ウォーキング' });
+    await page.getByRole('button', { name: 'ウォーキングへ' }).click();
+    const walking = () => page.locator('#quest-2');
     await walking().getByRole('spinbutton').fill('7999');
-    await walking().getByRole('button', { name: '達成', exact: true }).click();
+    await walking().getByRole('button', { name: 'ウォーキングを達成', exact: true }).click();
     assert.equal((await data()).logs.length, 0);
     await walking().getByRole('spinbutton').fill('8000');
-    await walking().getByRole('button', { name: '達成', exact: true }).click();
+    await walking().getByRole('button', { name: 'ウォーキングを達成', exact: true }).click();
     assert.equal((await data()).logs[0].d, '2027-01-11');
     assert.equal((await data()).logs[0].xp, 20);
-    assert.match(await walking().innerText(), /CLEAR/);
+    assert.match(await walking().innerText(), /✓ 達成/);
     await page.reload();
     assert.match(await page.locator('#app').innerText(), /累計 20 XP/);
-    await nav('QUEST');
+    await nav('クエスト');
     await page.clock.fastForward(121000);
     assert.equal(await page.locator('input[type=date]').inputValue(), '2027-01-12');
+    await walking().getByRole('spinbutton').fill('8000');
     await walking().getByRole('button').click();
     assert.equal((await data()).logs[1].d, '2027-01-12');
-    await nav('LOG');
+    await nav('記録');
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'バックアップ出力' }).click();
     const download = await downloadPromise;
@@ -60,8 +66,8 @@ const path = require('node:path');
     await page.reload();
     assert.match(await page.locator('#app').innerText(), /上書きせず/);
     assert.equal(await page.getByRole('button', { name: '保存して始める' }).count(), 0);
-    assert.equal(await page.locator('nav').getByRole('button', { name: 'QUEST' }).isDisabled(), true);
-    assert.equal(await page.getByRole('heading', { name: 'DAILY QUEST' }).count(), 0);
+    assert.equal(await page.locator('nav').getByRole('button', { name: 'クエスト' }).isDisabled(), true);
+    assert.equal(await page.getByRole('heading', { name: 'クエスト一覧' }).count(), 0);
     assert.equal(await page.evaluate(() => localStorage.getItem('lifequest02')), '{bad');
     await page.locator('input[type=file]').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
     await page.getByText('復元できませんでした').waitFor();
@@ -74,13 +80,54 @@ const path = require('node:path');
     assert.match(await page.locator('#app').innerText(), /累計 40 XP/);
     for (const width of [320, 375, 390]) {
       await page.setViewportSize({ width, height: 667 });
-      for (const name of ['HOME', 'QUEST', 'STATUS', 'ROADMAP', 'LOG', 'MEDAL', 'TEST', '設定']) {
+      for (const name of ['冒険', 'クエスト', '育成', '記録']) {
         await nav(name);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, name + ' overflows at ' + width);
       }
     }
+    await nav('クエスト');
+    await page.getByRole('button', {name:'日次振り返りを達成',exact:true}).click();
+    await page.getByRole('button', {name:'暴飲暴食・飲酒を控えるを達成',exact:true}).click();
+    await page.getByText('🔥 焚き火が灯った！ ＋20 XP',{exact:true}).waitFor();
+    await nav('冒険');
+    assert.match(await page.locator('.daily-marks').innerText(), /3 \/ 3/);
+    await page.clock.fastForward(24 * 60 * 60 * 1000);
+    await nav('クエスト');
+    await page.getByRole('button', {name:'日次振り返りを達成',exact:true}).click();
+    await nav('冒険');
+    await page.getByRole('heading', {name:'旅人の紋章を獲得！'}).waitFor();
+    assert.match(await page.locator('.daily-marks').innerText(), /1 \/ 3/);
+    await page.reload();
+    await page.getByRole('heading', {name:'旅人の紋章を獲得！'}).waitFor();
+    await nav('育成');
+    await page.getByRole('button', {name:'SSへの道'}).click();
+    await page.getByRole('heading', {name:'SSへの道'}).waitFor();
+    await page.getByRole('button', {name:'メダル',exact:true}).click();
+    await page.getByRole('heading', {name:'メダル図鑑'}).waitFor();
+    await page.getByRole('heading', {name:'旅人の紋章 × 1'}).waitFor();
+    await nav('記録');
+    await page.getByRole('button', {name:'体重',exact:true}).click();
+    await page.getByRole('spinbutton', {name:'体重（kg）'}).fill('62.5');
+    await page.getByRole('button', {name:'今日の体重を保存'}).click();
+    assert.equal((await data()).weights['2027-01-13'],62.5);
+    await nav('クエスト');
+    await page.getByRole('button', {name:'英語テスト'}).click();
+    await page.getByRole('heading', {name:'今週の英語テスト'}).waitFor();
     assert.deepEqual(errors, []);
-    console.log('PASS: mobile layouts, quest validation, XP, reload, midnight rollover, corrupt-data protection, export and restore');
+    const legacy = await context.newPage();
+    await legacy.clock.install({time:new Date('2027-01-15T03:00:00Z')});
+    await legacy.addInitScript(() => localStorage.setItem('lifequest02',JSON.stringify({
+      start:'2027-01-10', goal:'2027-08-10', configured:true, initial:Array(15).fill(52),
+      logs:[{d:'2027-01-15',t:2,title:'ウォーキング',amount:8100,xp:20,skills:[[3,20]]}],
+      weights:{'2027-01-15':63}, tests:{}, rest:{},
+    })));
+    await legacy.goto(url);
+    assert.match(await legacy.locator('.daily-marks').innerText(), /1 \/ 3/);
+    assert.match(await legacy.locator('.level-card').innerText(), /累計 20 XP/);
+    await legacy.getByRole('button', {name:'記録',exact:true}).click();
+    await legacy.getByRole('button', {name:'体重',exact:true}).click();
+    assert.equal(await legacy.getByRole('spinbutton', {name:'体重（kg）'}).inputValue(),'63');
+    console.log('PASS: mobile layouts, quest validation, XP, reload, midnight rollover, corrupt-data protection, export and restore, campfire, weekly emblem, legacy data');
   } finally {
     if (browser) await browser.close();
     await new Promise(resolve => server.close(resolve));
