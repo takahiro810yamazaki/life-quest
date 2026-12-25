@@ -53,8 +53,15 @@ button.primary{background:var(--gold);color:#29203a;box-shadow:0 5px 15px #fecd7
 .level-card .bar{margin:.5rem 0;height:12px}.level-card .fill{background:linear-gradient(90deg,#67bca1,#f2d187)}.level-card p{margin:.5rem 0}
 .level-milestones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.level-milestones>div{display:grid;gap:4px;background:#1a2440;padding:10px;border-radius:8px;color:var(--muted)}.level-milestones>.earned{border:1px solid #b59b76;color:#ffe2a4}.level-milestones span,.level-milestones small{font-size:.75rem}
 .metric-summary{margin-top:1rem;padding-top:.7rem;border-top:1px solid #4e5978}.metric-summary h3{margin:.25rem 0 .65rem}.metric-summary-row{background:#202b45;padding:8px;border-radius:7px;margin:6px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.metric-summary-row>b{grid-column:1/-1;font-size:.83rem}.metric-summary-row>div{display:grid;gap:3px;min-width:0}.metric-summary-row span{font-size:.84rem;overflow-wrap:anywhere}.metric-summary-row small{font-size:.68rem}.metric-summary p{margin:.2rem 0 .7rem}
+.adventurer-head{display:flex;align-items:center;gap:8px}.adventurer-head .avatar-copy{flex:1}.adventurer-head .avatar-stage{flex:0 0 35%;max-width:135px}.equipment-summary{border-top:1px solid #615677;margin-top:12px;padding-top:8px;display:grid;gap:3px}.hero-top{background:linear-gradient(#161b39dd,transparent)}.hero-top .eyebrow{text-shadow:0 1px 4px #12172d}.quest-entry .negative{font-weight:650}.diet-heading{margin:16px 0 7px;letter-spacing:.05em}.scene{height:auto;aspect-ratio:384/160}.city-window{transition:fill .6s,opacity .6s}.city-scene-label{font-size:11px;fill:#e7e0c2;letter-spacing:.1em}.city-lit{filter:drop-shadow(0 0 3px #ffc46aab)}
 </style><body><small>SEASON 01 / ROAD TO 30</small><h1>LIFE QUEST</h1><div id="app"></div><nav class="nav" id="nav" aria-label="メインメニュー"></nav><script src="atlas-countries.js?v=20261218"></script><script>
-const names=['体重管理','筋力','持久力','基礎体力','英語力','業界知見','論理的思考力','経営力','生活リズム','自制心','継続力','国際感覚','教養','対人能力','自己理解'], base=Array(names.length).fill(50), groups=[['健康 VIT',0,4],['知力 INT',4,8],['規律 DISC',8,11],['人間力 EXP',11,15]], tasks=[['筋トレ',1,20,3,30,'分'],['ランニング',2,20,2,30,'分'],['ウォーキング',3,8000,7,20,'歩'],['Bizmates',4,1,3,30,'回'],['ECC',4,1,1,40,'回'],['英語自主学習',4,30,3,30,'分'],['業界研究',5,30,3,30,'分'],['論理思考トレーニング',6,30,2,30,'分'],['経営・マネジメント学習',7,30,2,30,'分'],['就寝・睡眠目標を達成',8,1,7,20,'達成'],['暴飲暴食・飲酒を控える',9,1,7,20,'達成'],['日次振り返り',10,1,7,20,'達成']];
+const names=['体重管理','筋力','持久力','基礎体力','英語力','業界知見','論理的思考力','経営力','生活リズム','自制心','継続力','国際感覚','教養','対人能力','自己理解'], base=Array(names.length).fill(50), groups=[['健康 VIT',0,4],['知力 INT',4,8],['規律 DISC',8,11],['人間力 EXP',11,15]], tasks=[['筋トレ',1,20,3,30,'分'],['ランニング',2,20,2,30,'分'],['ウォーキング',3,8000,7,20,'歩'],['Bizmates',4,1,3,30,'回'],['ECC',4,1,1,40,'回'],['英語自主学習',4,30,3,30,'分'],['業界研究',5,30,3,30,'分'],['論理思考トレーニング',6,30,2,30,'分'],['経営・マネジメント学習',7,30,2,30,'分'],['就寝・睡眠目標を達成',8,1,7,20,'達成'],['暴飲暴食・飲酒を控える',9,1,7,20,'達成'],['日次振り返り',10,1,7,20,'達成'],['1日の食べる量を抑えた',9,1,7,10,'達成'],['お酒を飲んだ',9,1,7,-15,'達成'],['お菓子を食べた',9,1,7,-15,'達成']];
+// Preserve task 10 for previously saved records. New diet records have fixed signed XP.
+const legacyDiet=10, dietTasks=[12,13,14];
+const questXP=(i,points,dist)=>dietTasks.includes(i)?points:growthXP(tasks[i][1],points,dist);
+const questRecorded=(i,d)=>S.logs.some(l=>l.d===d&&(l.t===i||(i===12&&l.t===legacyDiet)));
+const positiveLog=l=>l.t===undefined||tasks[l.t]?.[4]>0;
+const signedXP=x=>(x<0?'−':'＋')+fmtXP(Math.abs(x));
 const date=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}, diff=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/86400000), add=(a,n)=>new Date(Date.parse(a)+n*86400000).toISOString().slice(0,10), clamp=x=>Math.max(0,Math.min(100,x)), avg=a=>a.reduce((x,y)=>x+y,0)/a.length, esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&add(d,0)===d;
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -63,7 +70,7 @@ const num=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b;
 const growthDistances=names.map((_,i)=>i===5||i===6?500:i===7?750:1000);
 const defaultDistance=1000;
 const growthXP=(i,points,dist=S.distances)=>Math.round(points*defaultDistance/dist[i]*10)/10;
-const logXP=l=>Math.round(l.skills.reduce((a,[i,p])=>a+growthXP(i,p),0)*10)/10;
+const logXP=l=>l.t!==undefined?questXP(l.t,l.skills[0][1]):Math.round(l.skills.reduce((a,[i,p])=>a+growthXP(i,p),0)*10)/10;
 const fmtXP=x=>String(Math.round(x*10)/10);
 const testXP=30,weightXP=20;
 // Levels reward total earned XP, independent of decaying attributes and measured SS.
@@ -96,7 +103,7 @@ function normalize(x){
  const rest=Object.fromEntries(Object.entries(x.rest).map(([d,v])=>{if(typeof v!=='boolean')throw Error('invalid rest');return [d,v]}));
  const seen=new Set();
  const logs=x.logs.map(l=>{
-  if(!obj(l)||typeof l.title!=='string'||l.title.length>100||(l.note!==undefined&&(typeof l.note!=='string'||l.note.length>2000))||!Array.isArray(l.skills)||l.skills.length<1||l.skills.length>=names.length||l.skills.some(s=>!Array.isArray(s)||s.length!==2||!Number.isInteger(s[0])||!num(s[0],1,names.length-1)||!num(s[1],0.01,150)))throw Error('invalid log');
+  if(!obj(l)||typeof l.title!=='string'||l.title.length>100||(l.note!==undefined&&(typeof l.note!=='string'||l.note.length>2000))||!Array.isArray(l.skills)||l.skills.length<1||l.skills.length>=names.length||l.skills.some(s=>!Array.isArray(s)||s.length!==2||!Number.isInteger(s[0])||!num(s[0],1,names.length-1)||!(dietTasks.includes(l.t)&&s[0]===9&&s[1]===tasks[l.t][4]||num(s[1],0.01,150))))throw Error('invalid log');
   const xp=l.skills.reduce((n,s)=>n+s[1],0); if(xp>400||new Set(l.skills.map(s=>s[0])).size!==l.skills.length)throw Error('invalid XP');
   if(l.t===undefined)return {d:l.d,title:l.title,note:l.note||'',skills:l.skills,xp};
   const t=Number.isInteger(l.t)&&tasks[l.t];const key=l.d+':'+l.t;
@@ -109,7 +116,7 @@ function normalize(x){
 }
 const key='lifequest02';let S=empty(), storage=true, recovery=false;
 try{const x=localStorage.getItem(key);if(x){try{S=normalize(JSON.parse(x))}catch(e){recovery=true}}}catch(e){storage=false}
-let page=0,day=date(),followToday=true;
+let page=0,day=date(),followToday=true,lastRenderDate=date();
 const syncDay=()=>{if(followToday)day=date()};
 const selectDay=value=>{day=validDate(value)&&value>=S.start&&value<=date()?value:date();followToday=day===date();render()};
 const save=()=>{if(recovery)return;try{localStorage.setItem(key,JSON.stringify(S));storage=true}catch(e){storage=false}};
@@ -132,10 +139,14 @@ function calc(){
  for(const l of S.logs){if(!logsByDate.has(l.d))logsByDate.set(l.d,[]);logsByDate.get(l.d).push(l)}
  for(let d=S.start;d<=today;d=add(d,1)){
   const ls=logsByDate.get(d)||[], earned=new Set();
-  const gain=(i,points)=>{const amount=growthXP(i,points);xp+=Math.round(amount*10);v[i]=clamp(v[i]+amount/10);earned.add(i)};
-  for(const l of ls)for(const [i,points] of l.skills)gain(i,points);
+  const gain=(i,points,t)=>{const amount=t!==undefined?questXP(t,points):growthXP(i,points);xp+=Math.round(amount*10);v[i]=clamp(v[i]+amount/10);earned.add(i)};
+  // Net food XP is independent of record order on the same day.
+  let foodNet=0, foodRecorded=false;
+  for(const l of ls)for(const [i,points] of l.skills){if(i===9){foodNet+=Math.round((l.t!==undefined?questXP(l.t,points):growthXP(i,points))*10);foodRecorded=true}else gain(i,points,l.t)}
+  if(foodRecorded){xp+=foodNet;v[9]=clamp(v[9]+foodNet/100);earned.add(9)}
   if(S.weights[d]!=null)gain(0,weightXP);
   if(S.tests[d]!=null)gain(4,testXP);
+  xp=Math.max(0,xp); // No negative balance carried over to another day.
   if(d<S.trainingSince){
    if(earned.has(4))legacyEnglishMiss=0;
    else if(!S.rest[d]&&d<today&&++legacyEnglishMiss>=2){v[4]=clamp(v[4]-.1);loss+=10}
@@ -149,9 +160,19 @@ function calc(){
   }
   if(d<today&&!S.rest[d])for(const i of [8,9,10])if(!earned.has(i)){v[i]=clamp(v[i]-.1);loss+=10}
  }
- let w=Object.entries(S.weights).filter(([d])=>d<=today).sort((a,b)=>b[0].localeCompare(a[0]));let recent=w.filter(([d])=>diff(today,d)<7);let kg=w.length?avg((recent.length?recent:w.slice(0,1)).map(x=>x[1])):null;let g=groups.map(([n,a,b])=>avg(v.slice(a,b))),total=avg(g),rank=total>=90&&Math.min(...g)>=80?'SS':total>=75?'S':total>=60?'A':total>=50?'B':total>=40?'C':total>=30?'D':total>=20?'E':'F';return{v,g,total,rank,xp:xp/10,loss,kg,recent:recent.length,gaps,didToday}}
-const bar=v=>`<div class="bar"><div class="fill" style="width:${clamp(v)}%"></div></div>`, count=i=>S.logs.filter(l=>l.t===i).length, medals=()=>tasks.map((t,i)=>{let n=count(i),tier=[10,30,100,200].filter(x=>n>=x).length;return{n,tier,name:t[0]}}), toast=t=>{let e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),1800)};
-function record(i){if(followToday&&day!==date()){render();return toast('日付が変わりました。今日のクエストを確認してください')}let t=tasks[i],a=Number(document.getElementById('q'+i).value);if(!Number.isFinite(a)||a<t[2]||a>1000000)return toast('目標値以上を入力してください');if(S.logs.some(l=>l.d===day&&l.t===i))return;let old=calc(),m=medals()[i].tier;S.logs.push({d:day,t:i,title:t[0],amount:a,xp:t[4],skills:[[t[1],t[4]]]});save();render();const now=calc();const todayClear=day===date()&&adventure(day).today.size===3;toast(growthReward(old.xp,now.xp,(todayClear?'🔥 焚き火が灯った！':medals()[i].tier>m?'🏅 メダル獲得！':now.rank!==old.rank?'習慣ランクアップ！ '+now.rank:'クエスト達成！')+' ＋'+fmtXP(growthXP(t[1],t[4]))+' XP'))}
+ let w=Object.entries(S.weights).filter(([d])=>d<=today).sort((a,b)=>b[0].localeCompare(a[0]));let recent=w.filter(([d])=>diff(today,d)<7);let kg=w.length?avg((recent.length?recent:w.slice(0,1)).map(x=>x[1])):null;let g=groups.map(([n,a,b])=>avg(v.slice(a,b))),total=avg(g),rank=total>=90&&Math.min(...g)>=80?'SS':total>=75?'S':total>=60?'A':total>=50?'B':total>=40?'C':total>=30?'D':total>=20?'E':'F';return{v,g,total,rank,xp:Math.max(0,xp/10),loss,kg,recent:recent.length,gaps,didToday}}
+const bar=v=>`<div class="bar"><div class="fill" style="width:${clamp(v)}%"></div></div>`, count=i=>S.logs.filter(l=>l.t===i).length, medals=()=>tasks.map((t,i)=>{let n=count(i),tier=[10,30,100,200].filter(x=>n>=x).length;return{n,tier,name:t[0],i}}), toast=t=>{let e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),1800)};
+function record(i){
+ if(followToday&&day!==date()){render();return toast('日付が変わりました。今日のクエストを確認してください')}
+ const t=tasks[i];if(!t||i===legacyDiet||questRecorded(i,day))return;
+ const a=Number(document.getElementById('q'+i)?.value);
+ if(!Number.isFinite(a)||a<t[2]||a>1000000)return toast('目標値以上を入力してください');
+ let old=calc(),m=medals()[i].tier,beforeCount=adventure(day).today.size;
+ S.logs.push({d:day,t:i,title:t[0],amount:a,xp:t[4],skills:[[t[1],t[4]]]});save();render();
+ const now=calc(),delta=questXP(i,t[4]),clear=day===date()&&beforeCount===4&&adventure(day).today.size===5;
+ const label=t[4]<0?'記録しました':clear?'✨ 街に明かりが灯った！':medals()[i].tier>m?'🏅 メダル獲得！':now.rank!==old.rank?'習慣ランクが変化：'+now.rank:'クエスト達成！';
+ toast(growthReward(old.xp,now.xp,label+' '+signedXP(delta)+' XP'));
+}
 function switchTo(next, quest){
   page=next; if(Number.isInteger(quest)){day=date();followToday=true;}
   render(); window.scrollTo(0,0);
@@ -160,7 +181,7 @@ function switchTo(next, quest){
 function monday(d){return add(d,-((new Date(d+'T12:00:00Z').getUTCDay()+6)%7))}
 function emblems(){
  const best=new Map();
- for(const d of new Set(S.logs.filter(l=>l.d<=date()).map(l=>l.d))){
+ for(const d of new Set(S.logs.filter(l=>l.d<=date()&&positiveLog(l)).map(l=>l.d))){
   const start=monday(d);best.set(start,(best.get(start)||0)+1);
  }
  return [...best].filter(x=>x[1]>=3).map(([d])=>d).sort().reverse();
@@ -171,11 +192,11 @@ function emblemShelf(){
  (unlocked.length?'<ul>'+unlocked.slice(0,6).map(d=>'<li>✦ '+d+' の週</li>').join('')+'</ul>':'<p>今週の遠征をクリアすると、ここに並びます。</p>')+'</section>';
 }
 function adventure(d){
-  const taskLogs=S.logs.filter(l=>Number.isInteger(l.t)&&l.d<=d);
+  const taskLogs=S.logs.filter(l=>Number.isInteger(l.t)&&l.d<=d&&positiveLog(l));
   const today=new Set(taskLogs.filter(l=>l.d===d).map(l=>l.t));
   const since=monday(d);
-  const visited=new Set(S.logs.filter(l=>l.d>=since&&l.d<=d).map(l=>l.d));
-  const suggested=[2,11,9,5,0,1,10,3,4,6,7,8].find(i=>!today.has(i));
+  const visited=new Set(S.logs.filter(l=>l.d>=since&&l.d<=d&&positiveLog(l)).map(l=>l.d));
+  const suggested=[2,11,9,5,0,1,12,3,4,6,7,8].find(i=>!questRecorded(i,d));
   return {today,visited,since,suggested};
 }
 const trainingRules=[{"id":4,"label":"英語力","grace":1,"step":0.1,"quest":5,"rule":"2日目から −0.1 / 日"},{"id":1,"label":"筋力","grace":3,"step":0.1,"quest":0,"rule":"4日目から −0.1 / 日"}];
@@ -186,7 +207,7 @@ function trainingStatus(rule,c) {
 }
 function exploration(){
   const today=date();
-  const logs=S.logs.filter(l=>l.d<=today && Number.isInteger(l.t));
+  const logs=S.logs.filter(l=>l.d<=today && Number.isInteger(l.t)&&positiveLog(l));
   const days=new Set(logs.map(l=>l.d)).size;
   const index=currentCountry().stage;
   const strength=new Set(logs.filter(l=>l.t===0).map(l=>l.d)).size;
@@ -337,13 +358,13 @@ function atlasCountryMap(){
 }
 
 const atlasData=globalThis.lqAtlasData??null;
-const currentCountry=()=>atlasData?.countries[S.metrics.mh]??{name:'日本',stage:0};
-function avatarCard(c){
+const currentCountry=()=>atlasData?.countries[S.metrics.mh]??{id:'JP',name:'日本',stage:0};
+function avatarArt(c){
   const p=exploration();
   const {level,title}=levelInfo(c.xp);
   const cloak=p.index>=4?'#d7935e':p.index>=2?'#81b28e':'#6864ad';
   const shield=p.strength>=3, book=p.english>=3;
-  return `<section class="avatar-card"><div class="avatar-stage"><svg viewBox="0 0 160 150" role="img" aria-label="アバター。${title}。${shield?'鍛錬の盾を装備。':''}${book?'旅の書を装備。':''}">
+  return `<div class="avatar-stage"><svg viewBox="0 0 160 150" role="img" aria-label="アバター。${title}。${shield?'鍛錬の盾を装備。':''}${book?'旅の書を装備。':''}">
   <ellipse cx="80" cy="135" rx="51" ry="9" fill="#0d1323"/><circle cx="80" cy="67" r="52" fill="none" stroke="#bda4e5" opacity=".25" stroke-dasharray="2 5"/>
   ${level>=10?`<circle cx="80" cy="67" r="54" fill="none" stroke="${level>=50?'#ffe1a0':'#9be0bc'}" opacity=".75" stroke-width="2"/>`:''}
   <path d="M65 55q15-12 30 0l22 70-37-3-37 5z" fill="${cloak}" stroke="#292546" stroke-width="3"/>
@@ -354,46 +375,98 @@ function avatarCard(c){
   ${shield?'<path d="M35 79h24v19q0 13-12 21-12-8-12-21z" fill="#76b5b0" stroke="#f2d187" stroke-width="2"/><path d="M47 86v17m-7-9h14" stroke="#f9e0a4" stroke-width="2"/>':''}
   ${book?'<rect x="103" y="78" width="23" height="28" rx="2" fill="#923f62" stroke="#f4d398" stroke-width="2"/><path d="M109 79v26m6-18h6m-6 4h6" stroke="#f4d398"/>':''}
   ${p.index>=4?'<path d="M66 24l-2-10 9 5 7-10 7 10 9-5-2 10z" fill="#f5d38c"/>':''}
-  </svg></div><div class="avatar-copy"><span class="eyebrow">YOUR ADVENTURER</span><h2>冒険者 Lv. ${level}</h2><p>${title} · 習慣ランク ${c.rank} · ${esc(currentCountry().name)}</p><small>鍛錬の盾 ${Math.min(3,p.strength)}/3日 · 旅の書 ${Math.min(3,p.english)}/3日</small><p class="muted">筋トレで盾、英語で書、地域発見でマントが育つ。</p></div></section>`;
+  </svg></div>`;
 }
 function upkeepCard(c){
  return `<section class="upkeep-card"><span class="eyebrow">CONDITION</span><h2>英語と筋力の調子</h2>
  ${trainingRules.map(r=>`<div class="upkeep-line"><div class="row"><strong>${r.label}</strong><b>${c.v[r.id].toFixed(1)}</b></div>${bar(c.v[r.id])}<small>${r.rule}｜${trainingStatus(r,c)}</small></div>`).join('')}
  <p class="muted">休養日は進行なし。英語はBizmates・ECC・自主学習・テストで、筋力は筋トレの記録で未実施日がリセット。装備と地図は減らない。</p></section>`;
 }
+// A lightweight, offline town illustration for every atlas country. Country-specific
+// flags and seeded details distinguish the towns; regional silhouettes are stylized, not maps.
+const countryFlag=id=>/^[A-Z]{2}$/.test(id)?String.fromCodePoint(...[...id].map(x=>127397+x.charCodeAt(0))):'🌐';
+function cityStyle(c){
+ const code=c.id;
+ if('BH AE QA KW SA OM JO IL IQ IR SY LB YE AF PK TR AZ'.split(' ').includes(code))return 'desert';
+ if('JP KR KP CN VN TH BT LA KH MM MN'.split(' ').includes(code))return 'east';
+ if('IN NP BD LK'.split(' ').includes(code))return 'south';
+ if('SG BN MY PH ID TL MV'.split(' ').includes(code))return 'island';
+ if('KG KZ UZ TM TJ AM GE'.split(' ').includes(code))return 'mountain';
+ if(c.stage===2)return ['US','CA'].includes(code)?'metro':'island';
+ if(c.stage===3)return ['NO','FI','IS','SE','CH','AT','LI','AD'].includes(code)?'mountain':'europe';
+ if(c.stage===4)return ['AU','NZ'].includes(code)?'metro':'island';
+ if(c.stage===5)return ['BO','CL','PE','EC'].includes(code)?'mountain':'south';
+ if(c.stage===6)return ['EG','MA','DZ','TN','LY','MR','SD','NE','ML','TD'].includes(code)?'desert':'savanna';
+ return 'metro';
+}
+function cityScene(country,clearCount){
+ const n=Math.min(5,clearCount),type=cityStyle(country),code=country.id||'JP';
+ const seed=[...code].reduce((a,b)=>a*37+b.charCodeAt(0),17);
+ const rand=k=>((seed*(k+13)*48271)%2147483647)%1000/1000;
+ const palettes={
+  desert:['#252644','#805b74','#47304e','#54405a','#90677a'],
+  east:['#242a50','#59658c','#293653','#43556f','#8196a5'],
+  south:['#25294b','#735b8c','#4d385b','#594467','#987b91'],
+  island:['#243c58','#497790','#254b60','#325971','#80a9b4'],
+  mountain:['#28344f','#617994','#3b4162','#4f5972','#a1b5c2'],
+  metro:['#202744','#56638f','#36425f','#4c5676','#92a4b7'],
+  europe:['#272747','#685e88','#4a405e','#5e536d','#a39ab0'],
+  savanna:['#302748','#947476','#513c56','#694a67','#ad8a81']
+ };
+ const [sky,horizon,far,wall,edge]=palettes[type];
+ const hills=type==='desert'?'<path d="M0 102Q78 49 151 96T297 85Q340 64 384 96V160H0Z" fill="'+far+'"/>':type==='mountain'||type==='east'?'<path d="M0 109L70 47 109 79 138 64 195 105 260 43 303 79 334 65 384 105V160H0Z" fill="'+far+'"/>':'<path d="M0 112Q44 96 90 110T200 98T287 107T384 91V160H0Z" fill="'+far+'"/>';
+ const special=(x,y,lit)=>{
+  const color=lit?'#ffd590':'#68738d', tower='#4d5d79';
+  // Stylized landmark-inspired silhouettes; the illustration is not a precise city view.
+  if(code==='BH')return `<g fill="${tower}" stroke="${color}" stroke-width="1.4"><path d="M${x+5} 134V61Q${x+22} 48 ${x+25} 26L${x+35} 134Z"/><path d="M${x+65} 134V61Q${x+48} 48 ${x+45} 26L${x+35} 134Z"/><path d="M${x+22} 66h26m-23 19h20m-18 20h16" stroke-width="2.6"/><path d="M${x+10} 112h17m16 0h17" stroke-width="2"/></g>`;
+  if(code==='JP')return `<g fill="${wall}" stroke="${color}" stroke-width="1.2"><path d="M${x+24} 134V65h24v69Z"/>${[0,1,2,3].map(j=>`<path d="M${x+12+j*4} ${101-j*15}q23 3 ${48-j*8} -4l-8 9h-${32-j*8}Z"/>`).join('')}<path d="M${x+36} 57v-13" stroke-width="2"/></g>`;
+  if(code==='FR')return `<g stroke="${color}" stroke-width="2.8" fill="none"><path d="M${x+5} 135Q${x+27} 108 ${x+35} 45Q${x+43} 108 ${x+65} 135M${x+17} 119h36M${x+24} 97h22M${x+35} 45V35"/><path d="M${x+22} 133q13-23 26 0"/></g>`;
+  if(code==='GB')return `<g fill="${wall}" stroke="${color}" stroke-width="1.5"><path d="M${x+24} 134V78l12-22 12 22v56z"/><circle cx="${x+36}" cy="88" r="8" fill="${lit?'#ffe1a0':'#9e9caf'}"/><path d="M${x+36} 82v6l4 2" stroke="#46435b" fill="none"/></g>`;
+  if(code==='EG')return `<g stroke="${color}" fill="${wall}" stroke-width="1.1"><path d="M${x} 134l22-53 24 53Z"/><path d="M${x+28} 134l29-73 30 73Z"/></g>`;
+  if(code==='SG')return `<g fill="${wall}" stroke="${color}" stroke-width="1.3"><rect x="${x+7}" y="73" width="13" height="61"/><rect x="${x+29}" y="73" width="13" height="61"/><rect x="${x+51}" y="73" width="13" height="61"/><path d="M${x+1} 65q37-6 69 0l-6 9h-55Z"/></g>`;
+  if(code==='US')return `<g stroke="${color}" fill="${wall}" stroke-width="1.1"><path d="M${x+17} 134V70h7V56h8V43h6v13h8v14h7v64Z"/><path d="M${x+35} 43V31"/>${[79,91,103,115,127].map(w=>`<path d="M${x+23} ${w}h24"/>`).join('')}</g>`;
+  return '';
+ };
+ const houses=Array.from({length:5},(_,i)=>{
+  const x=4+i*76,w=56+Math.floor(rand(i+2)*14),height=28+Math.floor(rand(i+11)*40),y=134-height,lit=i<n;
+  const unique=i===2&&special(x,y,lit);
+  const glow=lit?`<ellipse cx="${x+35}" cy="130" rx="42" ry="25" fill="url(#cityglow)" opacity=".75"/>`:'';
+  let roof='';
+  if(type==='east')roof=`<path d="M${x-3} ${y+1}q${w/2} -4 ${w/2+4} -16q5 12 ${w/2+4} 16Z" fill="${far}" stroke="${edge}" stroke-width=".7"/>`;
+  if(type==='europe'||type==='mountain')roof=`<path d="M${x-3} ${y+1}l${w/2+3} -15 ${w/2+3} 15Z" fill="${far}" stroke="${edge}" stroke-width=".7"/>`;
+  if(type==='desert'||type==='south')roof=`<path d="M${x+w*.25} ${y}q0-17 ${w*.25}-19q${w*.25} 2 ${w*.25} 19Z" fill="${far}" stroke="${edge}" stroke-width=".7"/>`;
+  if(type==='island'||type==='savanna')roof=`<path d="M${x-4} ${y+3}l${w/2+4} -13 ${w/2+4} 13Z" fill="${far}"/>`;
+  const windows=Array.from({length:Math.floor((height-7)/13)},(_,j)=>[.19,.45,.71].map(v=>`<rect class="city-window${lit?' city-lit':''}" x="${Math.round(x+w*v)}" y="${y+7+j*13}" width="7" height="7" rx="1" fill="${lit?'#ffdc9b':'#20253d'}"/>`).join('')).join('');
+  return `<g data-district="${i+1}" data-lit="${lit}">${glow}${unique||`<rect x="${x}" y="${y}" width="${w}" height="${height}" rx="1.5" fill="${wall}" stroke="${lit?edge:far}" stroke-width="1"/>${roof}${windows}`}<path d="M${x+32} 136v-13" stroke="${lit?'#ffc574':'#4a5475'}" stroke-width="1.6"/><circle cx="${x+32}" cy="122" r="2.3" fill="${lit?'#ffdd9e':'#4a5475'}"/></g>`;
+ }).join('');
+ return `<svg aria-hidden="true" class="scene" viewBox="0 0 384 160" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="citysky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="${n===5?'#c78574':horizon}"/></linearGradient><radialGradient id="cityglow"><stop stop-color="#ffc270" stop-opacity=".7"/><stop offset="1" stop-color="#ffc270" stop-opacity="0"/></radialGradient></defs><rect width="384" height="160" fill="url(#citysky)"/><circle cx="${270+rand(3)*59}" cy="46" r="18" fill="#f8dfa3" opacity=".92"/><g fill="#fff5ce">${[1,2,3,4,5,6,7].map((j)=>`<circle cx="${Math.round(rand(j+20)*384)}" cy="${Math.round(rand(j+32)*42+8)}" r="${j%2?1:1.4}"/>`).join('')}</g>${hills}<path d="M0 134h384v26H0Z" fill="#171d35"/>${houses}<path d="M0 143h384" stroke="${n===5?'#e4b77b':'#546079'}" stroke-width="2"/>${n===5?'<path d="M0 151h384" stroke="#ffc678" stroke-width="1" opacity=".65"/>':''}<text class="city-scene-label" x="12" y="155">街並みイメージ · ${esc(code)}</text></svg>`;
+}
 function hub(c){
   const d=date(), a=adventure(d), n=a.today.size, days=a.visited.size;
-  const title=n>=3?'焚き火に火が灯った。':n===2?'火が灯るまで、あと1つ。':n===1?'いいスタート。次の一歩へ。':'まずは、ひとつ。';
+  const country=currentCountry();
+  const title=n>=5?'街に明かりが灯った！':n===0?'街はまだ眠っている。':'街が少しずつ明るくなっていく。あと'+(5-n)+'つ。';
   const step=a.suggested===undefined?null:tasks[a.suggested];
   const action=step?`<button type="button" class="primary go" onclick="switchTo(1,${a.suggested})">${step[0]}へ <span aria-hidden="true">↗</span></button>`:'<button class="primary go" onclick="switchTo(4)">今日の記録を見る</button>';
   return `<section class="hero">
-    <div class="hero-top"><span class="eyebrow">現在地 · ${esc(currentCountry().name)}</span><button class="icon-button" aria-label="成長バランスと目標日を設定" onclick="switchTo(7)">⚙</button></div>
-    <svg aria-hidden="true" class="scene" viewBox="0 0 384 160" preserveAspectRatio="xMidYMid slice">
-      <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#232755"/><stop offset="1" stop-color="#47568b"/></linearGradient><radialGradient id="glow"><stop stop-color="#fbad60" stop-opacity=".65"/><stop offset="1" stop-color="#e59557" stop-opacity="0"/></radialGradient></defs>
-      <path fill="url(#sky)" d="M0 0h384v160H0z"/><circle cx="278" cy="37" r="21" fill="#f8dfa3"/><path fill="#383b6b" d="M0 99l81-68 44 41 29-23 58 55 66-46 106 46v56H0z"/><path fill="#23274b" d="M0 114l56-31 54 21 53-10 55 23 68-30 98 27v46H0z"/>
-      <g fill="#171d39"><path d="M20 123L39 74l19 49H20m46 21l17-49 18 49H66m221-2l21-58 22 58h-43m48-8l22-64 25 64h-47"/><path d="M0 145q81-11 127 0t119 0 138-1v16H0z"/></g>
-      <g fill="#fff5ce"><circle cx="49" cy="25" r="1"/><circle cx="108" cy="17" r="1.3"/><circle cx="177" cy="35" r="1"/><circle cx="330" cy="24" r="1.4"/><circle cx="232" cy="19" r="1"/></g>
-      <ellipse cx="195" cy="130" rx="${n>=3?65:37}" ry="27" fill="url(#glow)" opacity="${n>=3?1:.43}"/>
-      <path d="M179 141l29-9m-29 0l29 9" stroke="#a17b6f" stroke-width="3"/>
-      ${n>=3?'<path fill="#ff945b" d="M194 135q-19-6-7-21 2 8 5 7 5-5 4-15 17 16 7 26z"/><path fill="#fff0a3" d="M194 134q-5-5 2-12 8 9 2 12z"/>':'<circle cx="194" cy="133" r="2" fill="#ffc985"/>'}
-    </svg>
-    <div class="hero-copy"><h2>今日の冒険</h2><p class="story-line">${title}</p><div class="daily-marks" aria-label="本日の達成 ${Math.min(n,3)} / 3">${[1,2,3].map(i=>`<span class="${n>=i?'lit':''}" aria-hidden="true">${n>=i?'◆':'◇'}</span>`).join('')}<span>${Math.min(n,3)} / 3 クエスト</span></div>
-    <small>好きなクエストを3つ達成すると、焚き火が灯る。</small></div>
+    <div class="hero-top"><span class="eyebrow">現在地 · ${countryFlag(country.id)} ${esc(country.name)}</span><button class="icon-button" aria-label="成長バランスと目標日を設定" onclick="switchTo(7)">⚙</button></div>
+    ${cityScene(country,n)}
+    <div class="hero-copy"><h2>今日の冒険</h2><p class="story-line">${title}</p><div class="daily-marks" aria-label="本日の達成 ${Math.min(n,5)} / 5">${[1,2,3,4,5].map(i=>`<span class="${n>=i?'lit':''}" aria-hidden="true">${n>=i?'◆':'◇'}</span>`).join('')}<span>${Math.min(n,5)} / 5 クエスト</span></div>
+    <small>毎日、プラスXPのクエストを5つ達成すると街全体が点灯。</small></div>
   </section>
-  <section class="next-card"><span class="eyebrow">${n>=3?'自由探索':'次の一手'}</span><h3>${step?step[0]:'全クエスト達成'}</h3>${step?`<p>${step[5]==='達成'?'今日できたら記録':step[2].toLocaleString('ja-JP')+step[5]} <span class="xp">＋${fmtXP(growthXP(step[1],step[4]))} XP</span></p>`:''}${action}</section>
-  ${levelCard(c)}${atlasCountryMap()}${avatarCard(c)}${upkeepCard(c)}
+  <section class="next-card"><span class="eyebrow">${n>=5?'自由探索':'次の一手'}</span><h3>${step?step[0]:'全クエスト達成'}</h3>${step?`<p>${step[5]==='達成'?'今日できたら記録':step[2].toLocaleString('ja-JP')+step[5]} <span class="xp">${signedXP(questXP(a.suggested,step[4]))} XP</span></p>`:''}${action}</section>
+  ${levelCard(c)}${atlasCountryMap()}${upkeepCard(c)}
   <section class="week-card"><span class="eyebrow">今週の遠征</span><h3>${days>=3?'旅人の紋章を獲得！':'旅人の紋章'}</h3><p>月〜日のうち、3日クエストか経験を記録すると獲得。連続じゃなくてOK。</p>
     <ol class="week-dots" aria-label="今週の遠征 ${Math.min(3,days)} / 3日">${'月火水木金土日'.split('').map((label,i)=>`<li class="${a.visited.has(add(a.since,i))?'lit':''}">${label}${a.visited.has(add(a.since,i))?'<span aria-label="記録済み">✓</span>':''}</li>`).join('')}</ol><small>${Math.min(days,3)} / 3日</small>${days>=3?'<p><button onclick="switchTo(5)">紋章を図鑑で見る</button></p>':''}</section>
   `;
 }
 function levelCard(c){
- const p=levelInfo(c.xp);
- return `<section class="level-card" aria-label="冒険者レベル"><div class="row"><div><span class="eyebrow">ADVENTURER LEVEL</span><h2>Lv. ${p.level} <small>${p.title}</small></h2></div><span class="level-badge" aria-hidden="true">${p.level>=50?'✦':p.level>=10?'✧':'◇'}</span></div>
- <div class="row"><small>Lv. ${p.level+1} まで</small><b>${fmtXP(p.earned)} / ${p.needed} XP</b></div>${bar(p.earned/p.needed*100)}<p>あと ${fmtXP(p.remaining)} XP</p><small class="muted">累計 ${fmtXP(c.xp)} XP · ${p.next?'次の称号：Lv. '+p.next[0]+' '+p.next[1]:'最高位の称号を獲得！'}</small></section>`;
+ const p=levelInfo(c.xp), e=exploration();
+ return `<section class="level-card" aria-label="冒険者レベル"><div class="adventurer-head"><div class="avatar-copy"><span class="eyebrow">ADVENTURER LEVEL</span><h2>Lv. ${p.level} <small>${p.title}</small></h2><p class="muted">習慣ランク ${c.rank} · ${esc(currentCountry().name)}</p></div>${avatarArt(c)}</div>
+ <div class="row"><small>Lv. ${p.level+1} まで</small><b>${fmtXP(p.earned)} / ${p.needed} XP</b></div>${bar(p.earned/p.needed*100)}<p>あと ${fmtXP(p.remaining)} XP</p><small class="muted">累計 ${fmtXP(c.xp)} XP · ${p.next?'次の称号：Lv. '+p.next[0]+' '+p.next[1]:'最高位の称号を獲得！'}</small><div class="equipment-summary"><small>鍛錬の盾 ${Math.min(3,e.strength)}/3日 · 旅の書 ${Math.min(3,e.english)}/3日</small><small>筋トレで盾、英語で書、地域発見でマントが育つ。</small></div></section>`;
 }
 function levelShelf(c){
  const p=levelInfo(c.xp);
- return `<section><span class="eyebrow">LEVEL MILESTONES</span><h2>レベル称号</h2><div class="level-milestones">${levelTitles.map(([l,t])=>`<div class="${p.level>=l?'earned':''}"><span>Lv. ${l}</span><b>${t}</b><small>${p.level>=l?'獲得済み':'未解放'}</small></div>`).join('')}</div><p class="muted">累計経験値でレベルが上がる。英語・筋力の減衰ではレベルは下がらない。記録削除・距離設定変更・復元時は再計算。</p></section>`;
+ return `<section><span class="eyebrow">LEVEL MILESTONES</span><h2>レベル称号</h2><div class="level-milestones">${levelTitles.map(([l,t])=>`<div class="${p.level>=l?'earned':''}"><span>Lv. ${l}</span><b>${t}</b><small>${p.level>=l?'獲得済み':'未解放'}</small></div>`).join('')}</div><p class="muted">累計の合計XPでレベルが決まる。英語・筋力の自然減衰では下がらない。食生活のマイナスXP・記録削除・距離設定変更・復元時は再計算（1日の集計後、XPの下限は0）。</p></section>`;
 
 }
 function subnav(items){
@@ -437,7 +510,7 @@ function recordCalendar(){
 function growthPreview(c){
  return `<section><div class="row"><div><span class="eyebrow">GROWTH</span><h2>開始0からの成長</h2></div><button onclick="switchTo(3)">内訳を見る</button></div><p>記録のXPで成長します。各項目の目標は100。</p><div class="radar-legend">${[5,6,7,4].map(i=>`<div><span>${names[i]}</span><strong>${c.v[i].toFixed(1)} / 100</strong></div>`).join('')}</div></section>`;
 }
-function render(){syncDay();if(recovery)page=4;let c=calc(),html='';const tabs=[[0,'✧','冒険',[0]],[1,'⚔','クエスト',[1,6]],[2,'⬡','育成',[2,3,5,7,9]],[4,'▤','記録',[4,8]]];document.getElementById('nav').innerHTML=tabs.map(([i,g,n,p])=>'<button class="'+(p.includes(page)?'active':'')+'" '+(p.includes(page)?'aria-current="page"':'')+' '+(recovery&&i!==4?'disabled':'')+' onclick="switchTo('+i+')"><span aria-hidden="true">'+g+'</span>'+n+'</button>').join('');if(recovery)html+='<section>以前の記録を読み込めません。上書きせずに保護しています。記録から元のデータを出力するか、バックアップを復元してください。</section>';if(!storage)html+='<section>保存が利用できません。バックアップを出力してください。</section>';if(page===0)html+=hub(c);if([1,6].includes(page))html+=subnav([[1,'クエスト一覧'],[6,'英語テスト']]);if([2,3,5,7,9].includes(page))html+=subnav([[2,'ステータス'],[9,'実測入力'],[3,'習慣の調子'],[5,'メダル'],[7,'設定']]);if(page===2)html+=levelCard(c)+growthPreview(c)+radarCard()+avatarCard(c);if(page===9)html+=metricView();if(!recovery&&[4,8].includes(page))html+=subnav([[4,'冒険ログ'],[8,'体重']]);if(page===8)html+=weightCard(c);if(page===1){html+=`<section><h2>クエスト一覧</h2><p>実際にできたものを記録。毎日すべてやる必要はありません。</p><input type="date" aria-label="クエストの記録日" min="${S.start}" max="${date()}" value="${day}" onchange="selectDay(this.value)"><button onclick="selectDay(date())">今日</button><label><input type="checkbox" ${S.rest[day]?'checked':''} onchange="markRest(this.checked)">休養日（減衰免除）</label>${tasks.map((t,i)=>{let done=S.logs.some(l=>l.d===day&&l.t===i);return `<div class="quest-entry" id="quest-${i}"><div><strong>${t[0]}</strong><br><small>＋${fmtXP(growthXP(t[1],t[4]))} XP ${t[5]==='達成'?'':'/ '+t[2]+t[5]}</small></div>${done?'<span class="xp">✓ 達成</span>':`<input id="q${i}" aria-label="${t[0]}の記録値" type="${t[5]==='達成'?'hidden':'number'}" min="${t[2]}" inputmode="numeric" value="${t[5]==='達成'?1:''}" placeholder="${t[2]}${t[5]}"><button aria-label="${t[0]}を達成" onclick="record(${i})">達成</button>`}</div>`}).join('')}</section><section><h2>旅や仕事で得た経験</h2><select id="kind"><option>海外旅行</option><option>国内旅行</option><option>知人との交流</option><option>仕事・その他</option></select><textarea id="story" maxlength="2000" placeholder="何を経験し、何を学んだか"></textarea>${names.map((n,i)=>i===0?'':`<label>${n} <input type="number" id="e${i}" min="0" max="150" value="0"> XP</label>`).join('')}<button class="primary" onclick="experience()">人生経験を記録</button></section>`}if(page===3)html+='<section><h2>開始0からの成長</h2><p>記録で育ち、各項目の目標は100。育ちやすさは設定で調整できます。</p></section>'+upkeepCard(c)+groups.map(([n,a,b])=>`<section><h2>${n}</h2>${names.slice(a,b).map((s,j)=>`<div class="row"><span>${s}</span><b>${c.v[a+j].toFixed(1)}</b></div>${bar(c.v[a+j])}<small>開始 0 → 目標 100 / ${[1,4,8,9,10].includes(a+j)?'減衰あり':'蓄積型'}</small>`).join('')}</section>`).join('');if(page===4)html+=(recovery?'':recordCalendar())+`<section><h2>冒険ログ</h2>${S.logs.slice().reverse().map(l=>`<div class="row journal-log"><div>${esc(l.title)}<br><small>${l.d} / ${esc(l.note||'')}</small></div><b>+${fmtXP(logXP(l))} XP</b><button onclick="removeLog(${S.logs.indexOf(l)})">削除</button></div>`).join('')||'まだ記録がありません'}</section><section><button onclick="backup()">バックアップ出力</button><label>復元<input type="file" accept="application/json" onchange="restore(this)"></label></section>`;if(page===5)html+=levelShelf(c)+emblemShelf()+`<section><h2>メダル図鑑</h2><div class="grid">${medals().map(m=>`<div class="tile"><div style="font-size:30px">${['🔒','🥉','🥈','🥇','💎'][m.tier]}</div>${m.name}<p>${m.n} 回 / ${['10','30','100','200','達成'][m.tier]}</p>${bar(m.n/([10,30,100,200,200][m.tier])*100)}</div>`).join('')}</div></section>`;if(page===6)html+=testHTML();if(page===7)html+=profile();document.getElementById('app').innerHTML=html}
+function render(){syncDay();lastRenderDate=date();if(recovery)page=4;let c=calc(),html='';const tabs=[[0,'✧','冒険',[0]],[1,'⚔','クエスト',[1,6]],[2,'⬡','育成',[2,3,5,7,9]],[4,'▤','記録',[4,8]]];document.getElementById('nav').innerHTML=tabs.map(([i,g,n,p])=>'<button class="'+(p.includes(page)?'active':'')+'" '+(p.includes(page)?'aria-current="page"':'')+' '+(recovery&&i!==4?'disabled':'')+' onclick="switchTo('+i+')"><span aria-hidden="true">'+g+'</span>'+n+'</button>').join('');if(recovery)html+='<section>以前の記録を読み込めません。上書きせずに保護しています。記録から元のデータを出力するか、バックアップを復元してください。</section>';if(!storage)html+='<section>保存が利用できません。バックアップを出力してください。</section>';if(page===0)html+=hub(c);if([1,6].includes(page))html+=subnav([[1,'クエスト一覧'],[6,'英語テスト']]);if([2,3,5,7,9].includes(page))html+=subnav([[2,'ステータス'],[9,'実測入力'],[3,'習慣の調子'],[5,'メダル'],[7,'設定']]);if(page===2)html+=levelCard(c)+growthPreview(c)+radarCard();if(page===9)html+=metricView();if(!recovery&&[4,8].includes(page))html+=subnav([[4,'冒険ログ'],[8,'体重']]);if(page===8)html+=weightCard(c);if(page===1){html+=`<section><h2>クエスト一覧</h2><p>実際にできたものを記録。毎日すべてやる必要はありません。食事は無理のない適量で。お酒・お菓子はそれぞれ記録すると−15 XP、点灯には含まれません。</p><input type="date" aria-label="クエストの記録日" min="${S.start}" max="${date()}" value="${day}" onchange="selectDay(this.value)"><button onclick="selectDay(date())">今日</button><label><input type="checkbox" ${S.rest[day]?'checked':''} onchange="markRest(this.checked)">休養日（減衰免除）</label>${tasks.map((t,i)=>{if(i===legacyDiet)return '';let done=questRecorded(i,day), penalty=t[4]<0;return `${i===12?'<h3 class="diet-heading">食生活の記録</h3>':''}<div class="quest-entry" id="quest-${i}"><div><strong>${t[0]}</strong><br><small class="${penalty?'negative':''}">${signedXP(questXP(i,t[4]))} XP ${t[5]==='達成'?'':'/ '+t[2]+t[5]}</small></div>${done?`<span class="${penalty?'negative':'xp'}">✓ ${i===12&&S.logs.some(l=>l.d===day&&l.t===legacyDiet)?'旧記録済み':penalty?'記録済み':'達成'}</span>`:`<input id="q${i}" aria-label="${t[0]}の記録値" type="${t[5]==='達成'?'hidden':'number'}" min="${t[2]}" inputmode="numeric" value="${t[5]==='達成'?1:''}" placeholder="${t[2]}${t[5]}"><button aria-label="${t[0]}を${penalty?'記録':'達成'}" onclick="record(${i})">${penalty?'記録':'達成'}</button>`}</div>`}).join('')}</section><section><h2>旅や仕事で得た経験</h2><select id="kind"><option>海外旅行</option><option>国内旅行</option><option>知人との交流</option><option>仕事・その他</option></select><textarea id="story" maxlength="2000" placeholder="何を経験し、何を学んだか"></textarea>${names.map((n,i)=>i===0?'':`<label>${n} <input type="number" id="e${i}" min="0" max="150" value="0"> XP</label>`).join('')}<button class="primary" onclick="experience()">人生経験を記録</button></section>`}if(page===3)html+='<section><h2>開始0からの成長</h2><p>記録で育ち、各項目の目標は100。育ちやすさは設定で調整できます。</p></section>'+upkeepCard(c)+groups.map(([n,a,b])=>`<section><h2>${n}</h2>${names.slice(a,b).map((s,j)=>`<div class="row"><span>${s}</span><b>${c.v[a+j].toFixed(1)}</b></div>${bar(c.v[a+j])}<small>開始 0 → 目標 100 / ${[1,4,8,9,10].includes(a+j)?'減衰あり':'蓄積型'}</small>`).join('')}</section>`).join('');if(page===4)html+=(recovery?'':recordCalendar())+`<section><h2>冒険ログ</h2>${S.logs.slice().reverse().map(l=>`<div class="row journal-log"><div>${esc(l.title)}<br><small>${l.d} / ${esc(l.note||'')}</small></div><b class="${logXP(l)<0?'negative':''}">${signedXP(logXP(l))} XP</b><button onclick="removeLog(${S.logs.indexOf(l)})">削除</button></div>`).join('')||'まだ記録がありません'}</section><section><button onclick="backup()">バックアップ出力</button><label>復元<input type="file" accept="application/json" onchange="restore(this)"></label></section>`;if(page===5)html+=levelShelf(c)+emblemShelf()+`<section><h2>メダル図鑑</h2><div class="grid">${medals().filter(m=>tasks[m.i][4]>0&&(m.i!==legacyDiet||m.n>0)).map(m=>`<div class="tile"><div style="font-size:30px">${['🔒','🥉','🥈','🥇','💎'][m.tier]}</div>${m.name}<p>${m.n} 回 / ${['10','30','100','200','達成'][m.tier]}</p>${bar(m.n/([10,30,100,200,200][m.tier])*100)}</div>`).join('')}</div></section>`;if(page===6)html+=testHTML();if(page===7)html+=profile();document.getElementById('app').innerHTML=html}
 function weight(){let x=Number(document.getElementById('kg').value);if(x<30||x>200||!Number.isFinite(x))return toast('体重を確認してください');const before=calc().xp;S.weights[date()]=x;const unlocked=bankCountries();save();render();const after=calc().xp;toast(growthReward(before,after,(unlocked?'🧭 '+unlocked+'カ国を解放！':'体重を記録しました')+(after>before?' ＋'+fmtXP(after-before)+' XP':'')))}
 function experience(){syncDay();let note=document.getElementById('story').value.trim();if(!note||note.length>2000)return toast('学びを入力してください');let skills=names.map((n,i)=>[i,i?Number(document.getElementById('e'+i).value):0]).filter(x=>num(x[1],0.01,150)),xp=skills.reduce((a,x)=>a+x[1],0);if(!xp||xp>400)return toast('合計1〜400 XPに設定してください');const before=calc().xp;S.logs.push({d:day,title:document.getElementById('kind').value,note,skills,xp});save();render();toast(growthReward(before,calc().xp,'EXPERIENCE +'+fmtXP(logXP({skills}))+' XP'))}
 function removeLog(i){if(confirm('記録を削除しますか？')){S.logs.splice(i,1);save();render()}}function backup(){
@@ -453,4 +526,4 @@ async function restore(el){
 
 const bank=[['We need to take the risks ___ account.','into','on','for'],['The proposal is feasible.','実現可能だ','不可能だ','延期された'],['If I ___ more time, I would help.','had','have','will have'],['Could you elaborate on that?','詳しく説明してください','繰り返さないでください','同意してください'],['We have been working here ___ June.','since','for','during'],['The results are consistent with our hypothesis.','仮説と一致する','仮説を否定する','結果がない'],['I look forward to ___ you.','meeting','meet','met'],['We should prioritize the most urgent issue.','最も緊急の課題を優先する','すべて延期する','緊急性を無視する'],['Neither option ___ ideal.','is','are','be'],['The deadline has been brought forward.','締切が早まった','締切が延びた','締切が消えた'],['I would appreciate it if you ___ send the file.','could','can to','will to'],['Our findings suggest a need for further research.','追加調査が必要だと示唆する','調査は不要だ','結果は確定した'],['She is responsible ___ the project.','for','to','at'],['We need to align on the scope.','範囲について認識を合わせる','範囲を無視する','範囲を削除する'],['Had I known, I ___ have called.','would','will','can']];function qs(){let w=week(date());return Array.from({length:5},(_,i)=>bank[(w*5+i)%bank.length])}function testHTML(){let done=Object.keys(S.tests).find(d=>week(d)===week(date()));return `<section><h2>今週の英語テスト</h2><small>暫定診断・選択式5問。3週で問題が循環します。会話・英作文の実力は未測定。</small>${done?`<h2>${S.tests[done]} / 100</h2>今週は受験済み` :qs().map((q,i)=>`<h3>Q${i+1}. ${q[0]}</h3>${[0,1,2].map(j=>{let k=(j+i+week(date())+3)%3;return `<label><input type="radio" name="a${i}" value="${k}"> ${q[k+1]}</label>`}).join('')}`).join('')+'<button class="primary" onclick="grade()">採点する</button>'}</section>`}function grade(){if(Object.keys(S.tests).some(d=>week(d)===week(date())))return;let a=qs().map((q,i)=>document.querySelector('input[name=a'+i+']:checked'));if(a.some(x=>!x))return toast('全問回答してください');const before=calc().xp;S.tests[date()]=a.filter(x=>x.value==='0').length*20;save();render();toast(growthReward(before,calc().xp,'テスト結果を反映しました ＋'+fmtXP(growthXP(4,testXP))+' XP'))}
 if(!recovery&&storage){bankCountries();save();}
-const refreshDay=()=>{if(!document.hidden&&followToday&&day!==date())render()};document.addEventListener('visibilitychange',refreshDay);setInterval(refreshDay,30000);render();</script></body></html>
+const refreshDay=()=>{if(!document.hidden&&(followToday&&day!==date()||page===0&&lastRenderDate!==date()))render()};document.addEventListener('visibilitychange',refreshDay);setInterval(refreshDay,30000);render();</script></body></html>
